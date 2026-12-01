@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM maven:3.8.6-eclipse-temurin-17 AS project-build
+FROM --platform=$BUILDPLATFORM maven:3.10.2-eclipse-temurin-21 AS project-build
 
 # Install build dependencies
 RUN \
@@ -22,7 +22,7 @@ RUN \
   unzip opendj-server-legacy/target/package/wrends-${WRENDS_VERSION}.zip -d /build
 
 
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:21-jre-ubi10-minimal
 
 # Set environment variables
 ENV \
