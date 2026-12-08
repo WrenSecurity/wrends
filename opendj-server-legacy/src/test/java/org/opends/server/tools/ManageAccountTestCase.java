@@ -13,13 +13,18 @@
  *
  * Copyright 2006-2008 Sun Microsystems, Inc.
  * Portions Copyright 2012-2015 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 package org.opends.server.tools;
 
 import static org.testng.Assert.*;
 
+import org.forgerock.opendj.ldap.DN;
+import org.forgerock.opendj.ldap.GeneralizedTime;
 import org.opends.server.TestCaseUtils;
+import org.opends.server.core.DirectoryServer;
 import org.opends.server.schema.GeneralizedTimeSyntax;
+import org.opends.server.types.Entry;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -791,5 +796,47 @@ public class ManageAccountTestCase
     };
 
     assertEquals(manageAccountMain(args), 0);
+  }
+
+  /**
+   * Tests that the "set-password-expiration-warned-time" subcommand stores the provided time.
+   */
+  @Test
+  public void testSetPasswordExpirationWarnedTimeStoresProvidedValue() throws Exception
+  {
+    TestCaseUtils.initializeTestBackend(true);
+    TestCaseUtils.addEntry(
+      "dn: uid=test.user,o=test",
+      "objectClass: top",
+      "objectClass: person",
+      "objectClass: organizationalPerson",
+      "objectClass: inetOrgPerson",
+      "uid: test.user",
+      "givenName: Test",
+      "sn: User",
+      "cn: Test User",
+      "userPassword: password"
+    );
+
+    String warnedTime = "20200101000000Z";
+    String[] args =
+    {
+      "set-password-expiration-warned-time",
+      "-h", "127.0.0.1",
+      "-p", String.valueOf(TestCaseUtils.getServerAdminPort()),
+      "-X",
+      "-D", "cn=Directory Manager",
+      "-w", "password",
+      "-b", "uid=test.user,o=test",
+      "-O", warnedTime
+    };
+
+    assertEquals(manageAccountMain(args), 0);
+
+    Entry entry = DirectoryServer.getEntry(DN.valueOf("uid=test.user,o=test"));
+    assertNotNull(entry);
+    GeneralizedTime storedTime = entry.parseAttribute("ds-pwp-warned-time").asGeneralizedTime();
+    assertNotNull(storedTime);
+    assertEquals(storedTime.getTimeInMillis(), GeneralizedTime.valueOf(warnedTime).getTimeInMillis());
   }
 }
