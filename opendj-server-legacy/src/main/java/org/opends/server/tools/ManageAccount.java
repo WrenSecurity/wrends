@@ -13,6 +13,7 @@
  *
  * Copyright 2006-2009 Sun Microsystems, Inc.
  * Portions Copyright 2011-2016 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security
  */
 package org.opends.server.tools;
 
@@ -1624,7 +1625,7 @@ public class ManageAccount
     }
     else if(subCommandName.equals(SC_CLEAR_PASSWORD_RESET_STATE))
     {
-      encode(writer, OP_GET_PASSWORD_RESET_STATE, NO_VALUE);
+      encode(writer, OP_CLEAR_PASSWORD_RESET_STATE, NO_VALUE);
     }
     else if(subCommandName.equals(SC_GET_SECONDS_UNTIL_PASSWORD_RESET_LOCKOUT))
     {
@@ -1757,4 +1758,3 @@ public class ManageAccount
         value);
   }
 }
-

@@ -13,13 +13,17 @@
  *
  * Copyright 2006-2008 Sun Microsystems, Inc.
  * Portions Copyright 2012-2015 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 package org.opends.server.tools;
 
 import static org.testng.Assert.*;
 
+import org.forgerock.opendj.ldap.DN;
 import org.opends.server.TestCaseUtils;
+import org.opends.server.core.DirectoryServer;
 import org.opends.server.schema.GeneralizedTimeSyntax;
+import org.opends.server.types.Entry;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -791,5 +795,70 @@ public class ManageAccountTestCase
     };
 
     assertEquals(manageAccountMain(args), 0);
+  }
+
+  /**
+   * Tests that the "clear-password-is-reset" subcommand removes the password
+   * reset flag from the user entry.
+   */
+  @Test
+  public void testClearPasswordIsResetClearsFlag() throws Exception
+  {
+    TestCaseUtils.initializeTestBackend(true);
+    TestCaseUtils.addEntry(
+      "dn: uid=test.user,o=test",
+      "objectClass: top",
+      "objectClass: person",
+      "objectClass: organizationalPerson",
+      "objectClass: inetOrgPerson",
+      "uid: test.user",
+      "givenName: Test",
+      "sn: User",
+      "cn: Test User",
+      "userPassword: password"
+    );
+
+    // The password reset flag is only taken into account when the policy
+    // forces a password change on reset.
+    setDefaultPasswordPolicyProp("force-change-on-reset:true");
+    try
+    {
+      assertEquals(manageAccountMain(
+        "set-password-is-reset",
+        "-h", "127.0.0.1",
+        "-p", String.valueOf(TestCaseUtils.getServerAdminPort()),
+        "-X",
+        "-D", "cn=Directory Manager",
+        "-w", "password",
+        "-b", "uid=test.user,o=test",
+        "-O", "true"), 0);
+      assertEquals(getPasswordResetFlag("uid=test.user,o=test"), Boolean.TRUE);
+
+      assertEquals(manageAccountMain(
+        "clear-password-is-reset",
+        "-h", "127.0.0.1",
+        "-p", String.valueOf(TestCaseUtils.getServerAdminPort()),
+        "-X",
+        "-D", "cn=Directory Manager",
+        "-w", "password",
+        "-b", "uid=test.user,o=test"), 0);
+      assertNull(getPasswordResetFlag("uid=test.user,o=test"));
+    }
+    finally
+    {
+      setDefaultPasswordPolicyProp("force-change-on-reset:false");
+    }
+  }
+
+  private void setDefaultPasswordPolicyProp(String propValue)
+  {
+    TestCaseUtils.dsconfig("set-password-policy-prop", "--policy-name", "Default Password Policy", "--set", propValue);
+  }
+
+  private Boolean getPasswordResetFlag(String dn) throws Exception
+  {
+    Entry entry = DirectoryServer.getEntry(DN.valueOf(dn));
+    assertNotNull(entry);
+    return entry.parseAttribute("pwdReset").asBoolean();
   }
 }
