@@ -13,6 +13,7 @@
  *
  * Copyright 2006-2010 Sun Microsystems, Inc.
  * Portions Copyright 2011-2016 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 package org.opends.server.core;
 
@@ -372,7 +373,7 @@ public final class PasswordPolicyState extends AuthenticationPolicyState
   {
     if (logger.isTraceEnabled())
     {
-      logger.trace("Setting password changed time for user %s to current time of %d", userDNString, currentTime);
+      logger.trace("Setting password changed time for user %s to %d", userDNString, passwordChangedTime);
     }
 
     // passwordChangedTime is computed in the constructor from values in the entry.
@@ -1740,7 +1741,7 @@ public final class PasswordPolicyState extends AuthenticationPolicyState
 
     this.warnedTime = warnedTime;
     AttributeType type = getSchema().getAttributeType(OP_ATTR_PWPOLICY_WARNED_TIME);
-    replaceAttribute(Attributes.create(type, GeneralizedTimeSyntax.createGeneralizedTimeValue(currentTime)));
+    replaceAttribute(Attributes.create(type, GeneralizedTimeSyntax.createGeneralizedTimeValue(warnedTime)));
 
     if (logger.isTraceEnabled())
     {
